@@ -1,94 +1,96 @@
-# datacenter-ops-agent
+# Data Center Hardware & Infrastructure Operations AI Agent
 
-Simple ReAct agent
-Agent generated with `agents-cli` version `1.2.1`
+An autonomous, multi-modal infrastructure operations and hardware diagnostics AI agent built with **Google Agent Development Kit (ADK)** and **Agent Platform**. 
 
-## Project Structure
-
-```
-datacenter-ops-agent/
-├── app/         # Core agent code
-│   ├── agent.py               # Main agent logic
-│   ├── fast_api_app.py        # FastAPI Backend server
-│   └── app_utils/             # App utilities and helpers
-├── tests/                     # Unit, integration, and load tests
-├── GEMINI.md                  # AI-assisted development guide
-└── pyproject.toml             # Project dependencies
-```
-
-> 💡 **Tip:** Use [Antigravity CLI](https://antigravity.google/) for AI-assisted development - project context is pre-configured in `GEMINI.md`.
-
-## Requirements
-
-Before you begin, ensure you have:
-- **uv**: Python package manager (used for all dependency management in this project) - [Install](https://docs.astral.sh/uv/getting-started/installation/) ([add packages](https://docs.astral.sh/uv/concepts/dependencies/) with `uv add <package>`)
-- **agents-cli**: Agents CLI - Install with `uv tool install google-agents-cli`
-- **Google Cloud SDK**: For GCP services - [Install](https://cloud.google.com/sdk/docs/install)
-
-
-## Quick Start
-
-Install `agents-cli` and its skills if not already installed:
-
-```bash
-uvx google-agents-cli setup
-```
-
-Install required packages:
-
-```bash
-agents-cli install
-```
-
-Test the agent with a local web server:
-
-```bash
-agents-cli playground
-```
-
-You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`.
-
-## Commands
-
-| Command              | Description                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `agents-cli install` | Install dependencies using uv                                                         |
-| `agents-cli playground` | Launch local development environment                                                  |
-| `agents-cli lint`    | Run code quality checks                                                               |
-| `agents-cli eval`    | Evaluate agent behavior (generate, grade, analyze, and more — see `agents-cli eval --help`) |
-| `uv run pytest tests/unit tests/integration` | Run unit and integration tests                                                        |
-| `agents-cli deploy`  | Deploy agent to Agent Runtime                                                                |
-| `agents-cli publish gemini-enterprise` | Register deployed agent to Gemini Enterprise                    || [A2A Inspector](https://github.com/a2aproject/a2a-inspector) | Launch A2A Protocol Inspector                                                        |
-
-## 🛠️ Project Management
-
-| Command | What It Does |
-|---------|--------------|
-| `agents-cli scaffold enhance` | Add CI/CD pipelines and Terraform infrastructure |
-| `agents-cli infra cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
-| `agents-cli scaffold upgrade` | Auto-upgrade to latest version while preserving customizations |
+Designed to manage an enterprise cloud ecosystem of **70,000 server nodes across 50 regional endpoints** (`MCC-1..10`, `MCW-1..10`, `MCE-1..10`, `CDC-1..10`, `NDC-1..10`), running **OpenStack Caracal (2024.1)**, **DMTF Redfish BMC telemetry**, **OVN SDN**, and **ServiceNow Table API**.
 
 ---
 
-## Development
+## 📽️ Live Agent Demo
 
-Edit your agent logic in `app/agent.py` and test with `agents-cli playground` - it auto-reloads on save.
+![Data Center Ops Agent Demo](assets/demo.gif)
 
-## Deployment
+---
 
-```bash
-gcloud config set project <your-project-id>
-agents-cli deploy
+## 🌟 Key Features
+
+- ⚡ **DMTF Redfish REST API Telemetry**: Directly queries hardware BMCs (Dell iDRAC9, HPE iLO6, Lenovo XCC2, ASUS) for System Event Logs (SEL), thermal sensors, fan speeds, and ECC memory errors.
+- 🚀 **OpenStack Nova Evacuation & Live Migration**: Automatically disables `nova-compute` on faulted hypervisors and live-migrates active tenant VMs across Availability Zones (`az1`, `az2`).
+- 🎫 **ServiceNow REST Table API Integration**: Dispatches OEM hardware repairs (Dell, HPE, Lenovo) and field operations tickets in real time.
+- 🔥 **Cloud Firestore Synchronization**: Persists and tracks all incident lifecycles in the `datacenter_incidents` collection.
+- 🗺️ **50-Endpoint Ecosystem Heatmap**: Visualizes real-time health across 50 regional cloud endpoints and 70,000 compute hosts.
+- 📚 **Serverless Vertex AI RAG Corpus**: Grounds agent responses on official OpenStack architecture, OVN SDN, and hardware operational documentation.
+- 🎨 **Multi-Modal Media Generation**:
+  - **Hardware Image Generation**: Generates 3D technical renderings and server rack photos using `gemini-3.1-flash-lite-image` in the `global` region.
+  - **Hardware Video Generation**: Generates short video clips using Google's Omni model (`gemini-omni-flash-preview`) in the `global` region.
+- 🖥️ **Agent Engine Sandbox Code Execution**: Safely runs Python scripts in an isolated sandbox powered by `AgentEngineSandboxCodeExecutor`.
+- 📱 **A2UI Protocol Support**: Renders native UI cards, status badges, and data tables via `A2uiSchemaManager` (v0.8) and an `after_model_callback`.
+
+---
+
+## 🛠️ Google Cloud & Agent Platform Integration
+
+| Google Cloud Tool | Description & Usage |
+|---|---|
+| **Vertex AI Memory Bank** | Cross-session long-term memory persisting user preferences, node histories, and operational context across conversations. |
+| **Cloud Firestore** | Real-time NoSQL database storing incidents (`datacenter_incidents`) in project `qwiklabs-gcp-03-64d0b4f6bbbd`. |
+| **Cloud Storage (GCS)** | Public bucket (`datacenter-ops-public-64d0b4`) serving generated hardware images and video clips. |
+| **Vertex AI RAG Engine** | Serverless document retrieval grounded on OpenStack operational documentation. |
+| **Gemini 3.1 Flash Lite Image** | High-speed multi-modal image generation model in the `global` region. |
+| **Gemini Omni Flash Preview** | Multi-modal video generation model (`gemini-omni-flash-preview`) in the `global` region. |
+| **Agent Engine Sandbox** | Secure code execution environment (`AgentEngineSandboxCodeExecutor`). |
+| **A2UI Schema Manager (v0.8)** | Agent-to-User Interface renderer delivering rich UI components over A2A protocol. |
+
+---
+
+## 📁 Repository Structure
+
+```
+datacenter-ops-agent/
+├── app/                          # Core ADK Agent implementation
+│   ├── agent.py                  # Agent definition, system prompt & A2UI callback
+│   ├── tools.py                  # Redfish, Nova, ServiceNow, RAG & Media tools
+│   ├── a2ui_utils.py             # A2UI after_model_callback handler
+│   ├── firestore_db.py           # Cloud Firestore database integration
+│   └── mock_db.py                # Simulated 50-endpoint telemetry data
+├── frontend/                     # Custom Web Chat Frontend
+│   ├── main.py                   # FastAPI proxy talking A2A protocol to Agent Runtime
+│   ├── requirements.txt          # Frontend dependencies (a2a-sdk, fastapi, uvicorn)
+│   └── static/                   # Chat UI & built-in A2UI card renderer
+├── assets/                       # Embedded media & documentation assets
+│   └── demo.gif                  # Looping demo GIF
+├── deployment/                   # Agent Platform infrastructure (Terraform)
+├── pyproject.toml                # Dependencies (uv package manager)
+└── agents-cli-manifest.yaml      # Manifest file
 ```
 
-To add CI/CD and Terraform, run `agents-cli scaffold enhance`.
-To set up your production infrastructure, run `agents-cli infra cicd`.
+---
 
-## Observability
+## 🚀 Quick Start
 
-Built-in telemetry exports to Cloud Trace, BigQuery, and Cloud Logging.
+### 1. Install Dependencies
+```bash
+uv sync
+agents-cli install
+```
 
-## A2A Inspector
+### 2. Run Local Chat Frontend
+Launch the FastAPI A2A proxy server and web UI:
+```bash
+export AGENT_ENGINE_RESOURCE_NAME="projects/70957783966/locations/us-central1/reasoningEngines/8228473992659337216"
+export AGENT_DIRECTORY="app"
+cd frontend
+uv run python main.py
+```
+Open **`http://localhost:8080`** in your browser to interact with the agent.
 
-This agent supports the [A2A Protocol](https://a2a-protocol.org/). Use the [A2A Inspector](https://github.com/a2aproject/a2a-inspector) to test interoperability.
-See the [A2A Inspector docs](https://github.com/a2aproject/a2a-inspector) for details.
+### 3. Deploy to Agent Platform
+Deploy the agent to Cloud Run / Agent Runtime:
+```bash
+agents-cli deploy --project qwiklabs-gcp-03-64d0b4f6bbbd --region us-central1
+```
+
+---
+
+## 📄 License
+Licensed under the Apache License, Version 2.0.
