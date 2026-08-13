@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenStack Ecosystem 50-Endpoint Heatmap & Control Plane Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-card: rgba(18, 24, 38, 0.85);
+      --bg-card-hover: rgba(26, 35, 54, 0.95);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #38bdf8;
+      --accent-blue: #6366f1;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.08) 0%, transparent 35%);
+    }
+
+    /* Header */
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(11, 15, 25, 0.8);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: white;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--accent-emerald);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.95); }
+    }
+
+    /* Container Layout */
+    .container {
+      max-width: 1650px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* Top Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+      opacity: 0.8;
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .stat-sub.danger { color: var(--accent-rose); }
+    .stat-sub.success { color: var(--accent-emerald); }
+
+    /* 50-Endpoint Heatmap Section */
+    .heatmap-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .heatmap-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .heatmap-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .box-green { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+    .box-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.4); }
+    .box-red { background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, 0.4); }
+
+    .heatmap-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .region-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .region-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 1200px) {
+      .tiles-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .endpoint-tile {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .endpoint-tile:hover {
+      transform: translateY(-3px) scale(1.03);
+      z-index: 10;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .tile-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .tile-status-tag {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .tile-green {
+      border-color: rgba(16, 185, 129, 0.3);
+      box-shadow: inset 0 0 12px rgba(16, 185, 129, 0.08);
+    }
+    .tile-green:hover { background: rgba(16, 185, 129, 0.15); }
+    .tag-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+
+    .tile-amber {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.1);
+      box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.15);
+    }
+    .tile-amber:hover { background: rgba(245, 158, 11, 0.2); }
+    .tag-warn { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
+
+    .tile-red {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.12);
+      box-shadow: inset 0 0 15px rgba(244, 63, 94, 0.2);
+      animation: pulse-red 2s infinite;
+    }
+    .tile-red:hover { background: rgba(244, 63, 94, 0.25); }
+    .tag-crit { background: rgba(244, 63, 94, 0.3); color: #f87171; }
+
+    @keyframes pulse-red {
+      0%, 100% { border-color: rgba(244, 63, 94, 0.5); }
+      50% { border-color: rgba(244, 63, 94, 0.9); }
+    }
+
+    /* Active Background Activity Ticker Screen */
+    .ticker-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .ticker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ticker-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ticker-screen {
+      background: #050811;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8);
+    }
+
+    .ticker-line {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      line-height: 1.4;
+    }
+
+    .ticker-time { color: var(--text-muted); font-size: 0.75rem; }
+    .tag-snow { color: var(--accent-amber); font-weight: 600; }
+    .tag-power { color: var(--accent-purple); font-weight: 600; }
+    .tag-oem { color: var(--accent-cyan); font-weight: 600; }
+    .tag-val { color: var(--accent-emerald); font-weight: 600; }
+    .tag-redfish { color: #38bdf8; font-weight: 600; }
+    .tag-vmtest { color: #a855f7; font-weight: 600; }
+    .tag-map { color: #10b981; font-weight: 600; }
+
+    /* Endpoint Deep Dive & Agent Console */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-2col { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+    .btn-primary:hover { background: #4f46e5; }
+
+    /* Capacity Table */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .badge-ok { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); }
+    .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+
+    /* Agent Console Chat */
+    .agent-console {
+      height: 480px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      padding-right: 0.5rem;
+    }
+
+    .chat-msg {
+      max-width: 85%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .chat-msg.agent {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+
+    .chat-msg.user {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      color: white;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .chat-input:focus { border-color: var(--accent-cyan); }
+
+    .log-box {
+      background: #050811;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.8rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      max-height: 160px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">OSA</div>
+      <div class="brand-text">
+        <h1>OpenStack Ecosystem Control Center</h1>
+        <p>70,000 Nodes Across 50 Endpoints | Caracal (2024.1) on Ubuntu 24.04 LTS</p>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>50/50 Control Planes Active</span>
+      </div>
+      <button class="btn" onclick="loadHeatmap()">Refresh Heatmap</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Top Ecosystem Key Metrics -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Global Infrastructure</span>
+          <span style="color:var(--accent-cyan)">50 Endpoints</span>
+        </div>
+        <div class="stat-value">70,000</div>
+        <div class="stat-sub success">
+          <span>● 69,858 Compute Nodes Active</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Control Plane Quorum</span>
+          <span style="color:var(--accent-emerald)">100% Active</span>
+        </div>
+        <div class="stat-value">150 / 150</div>
+        <div class="stat-sub success">
+          <span>● Galera 3/3 HA & OVN Northd Active</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Synthetic VM Deployments</span>
+          <span style="color:var(--accent-purple)">Periodic Tests</span>
+        </div>
+        <div class="stat-value">99.98%</div>
+        <div class="stat-sub success">
+          <span>● Avg Boot Time: 1.8s (AZ1 & AZ2)</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Active Hardware Incidents</span>
+          <span style="color:var(--accent-amber)">Firestore Sync</span>
+        </div>
+        <div class="stat-value">4 Incidents</div>
+        <div class="stat-sub danger">
+          <span>● 2 OEM Vendor | 1 DC Power | 1 Monitor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 50-Endpoint Heatmap Grid -->
+    <div class="heatmap-card">
+      <div class="heatmap-header">
+        <div class="heatmap-title">
+          <span>Interactive 50-Endpoint Control Plane & Infrastructure Heatmap</span>
+        </div>
+        <div class="heatmap-legend">
+          <div class="legend-item"><div class="legend-box box-green"></div><span>100% Healthy (47)</span></div>
+          <div class="legend-item"><div class="legend-box box-amber"></div><span>Degraded (2)</span></div>
+          <div class="legend-item"><div class="legend-box box-red"></div><span>Critical Fault (1)</span></div>
+        </div>
+      </div>
+
+      <div class="heatmap-grid" id="heatmap-grid">
+        <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem;">Loading 50-Endpoint Heatmap...</div>
+      </div>
+    </div>
+
+    <!-- Active Background Activity Screen -->
+    <div class="ticker-card">
+      <div class="ticker-header">
+        <div class="ticker-title">
+          <span>● Background Autonomous Activity Log Stream</span>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">(Real-time active agent actions, ServiceNow tickets, power drains, and validation checks)</span>
+        </div>
+        <span style="font-size: 0.75rem; color: var(--accent-emerald);">Polling Live Stream (3.5s)</span>
+      </div>
+      <div class="ticker-screen" id="ticker-screen">
+        <div class="ticker-line"><span class="ticker-time">22:08:00</span> <span class="tag tag-map">[HEATMAP]</span> <span class="ticker-msg">Synchronizing 50-Endpoint Heatmap state...</span></div>
+      </div>
+    </div>
+
+    <!-- Endpoint Deep Dive & Agent Console -->
+    <div class="grid-2col">
+
+      <!-- Endpoint Capacity & Control Plane Diagnostics -->
+      <div class="card">
+        <div class="card-title">
+          <span id="selected-endpoint-title">Selected Endpoint Diagnostics: MCC-1</span>
+          <div class="controls-row">
+            <button class="btn" onclick="checkControlPlane(selectedEndpoint)">Check Control Plane</button>
+            <button class="btn btn-primary" onclick="runSyntheticVM(selectedEndpoint)">Test VM Deployment</button>
+          </div>
+        </div>
+
+        <div style="font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan); margin-top: 0.5rem;">
+          Deployable VM Capacity by Flavor (AZ1 & AZ2 on <span id="ep-cap-label">MCC-1</span>)
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Flavor</th>
+                <th>Spec</th>
+                <th>AZ1 Available</th>
+                <th>AZ2 Available</th>
+                <th>Limiting Resource</th>
+              </tr>
+            </thead>
+            <tbody id="capacity-table-body">
+              <tr>
+                <td><strong style="color:var(--accent-cyan)">m1.small</strong></td>
+                <td>1 vCPU / 2 GB / 20 GB</td>
+                <td><span class="badge badge-ok">44,800 VMs</span></td>
+                <td><span class="badge badge-ok">42,743 VMs</span></td>
+                <td>RAM Limit</td>
+              </tr>
+              <tr>
+                <td><strong style="color:var(--accent-cyan)">m1.medium</strong></td>
+                <td>2 vCPU / 4 GB / 40 GB</td>
+                <td><span class="badge badge-ok">22,400 VMs</span></td>
+                <td><span class="badge badge-ok">21,371 VMs</span></td>
+                <td>RAM Limit</td>
+              </tr>
+              <tr>
+                <td><strong style="color:var(--accent-cyan)">m1.large</strong></td>
+                <td>4 vCPU / 8 GB / 80 GB</td>
+                <td><span class="badge badge-ok">11,200 VMs</span></td>
+                <td><span class="badge badge-ok">10,687 VMs</span></td>
+                <td>RAM Limit</td>
+              </tr>
+              <tr>
+                <td><strong style="color:var(--accent-cyan)">c1.xlarge</strong></td>
+                <td>8 vCPU / 16 GB / 160 GB</td>
+                <td><span class="badge badge-warning">5,600 VMs</span></td>
+                <td><span class="badge badge-warning">5,343 VMs</span></td>
+                <td>RAM Limit</td>
+              </tr>
+              <tr>
+                <td><strong style="color:var(--accent-cyan)">g1.gpu</strong></td>
+                <td>16 vCPU / 64 GB / 500 GB</td>
+                <td><span class="badge badge-warning">1,400 VMs</span></td>
+                <td><span class="badge badge-warning">1,335 VMs</span></td>
+                <td>RAM Limit</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem;">Console Inspection Output:</div>
+          <div class="log-box" id="log-output">Click any tile in the 50-endpoint Heatmap above to inspect its control plane health, synthetic VM test, and flavor capacity...</div>
+        </div>
+      </div>
+
+      <!-- Autonomous Agent Interactive Console -->
+      <div class="card agent-console">
+        <div class="card-title">
+          <span>Autonomous Systems Engineer Agent</span>
+          <span style="font-size: 0.75rem; color: var(--accent-emerald);">● Online (Gemini 3.6 Flash)</span>
+        </div>
+
+        <div class="chat-messages" id="chat-box">
+          <div class="chat-msg agent">
+            Hello! I am your OpenStack Systems Engineer Agent. I monitor the 50-endpoint Control Plane Heatmap, test synthetic VM deployments, and calculate flavor capacity. How can I assist you?
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" class="chat-input" placeholder="e.g., Show me heatmap overview or inspect MCW-2..." onkeydown="if(event.key==='Enter') sendMessage()">
+          <button class="btn" style="background: var(--accent-blue); border-color: var(--accent-blue);" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let selectedEndpoint = "MCC-1";
+
+    // Render 50-Endpoint Heatmap Grid
+    async function loadHeatmap() {
+      try {
+        const res = await fetch('/api/heatmap');
+        let data = await res.json();
+        if (typeof data === 'string') data = JSON.parse(data);
+
+        const grid = document.getElementById('heatmap-grid');
+        grid.innerHTML = '';
+
+        const regionMap = {
+          "MCC": "Main Cloud Central Region (MCC-1..10)",
+          "MCW": "Main Cloud West Region (MCW-1..10)",
+          "MCE": "Main Cloud East Region (MCE-1..10)",
+          "CDC": "Central Data Center Region (CDC-1..10)",
+          "NDC": "National Data Center Region (NDC-1..10)"
+        };
+
+        const heatmapList = data.heatmap || [];
+        const grouped = {};
+        heatmapList.forEach(item => {
+          if (!grouped[item.region_code]) grouped[item.region_code] = [];
+          grouped[item.region_code].push(item);
+        });
+
+        for (const [code, items] of Object.entries(grouped)) {
+          const row = document.createElement('div');
+          row.className = 'region-row';
+          
+          let tilesHtml = '';
+          items.forEach(ep => {
+            let tileClass = 'tile-green';
+            let tagClass = 'tag-ok';
+            let statusText = '100% OK';
+
+            if (ep.status === 'WARNING') {
+              tileClass = 'tile-amber';
+              tagClass = 'tag-warn';
+              statusText = 'DEGRADED';
+            } else if (ep.status === 'CRITICAL') {
+              tileClass = 'tile-red';
+              tagClass = 'tag-crit';
+              statusText = 'FAULT';
+            }
+
+            tilesHtml += `
+              <div class="endpoint-tile ${tileClass}" onclick="selectEndpointTile('${ep.endpoint}')" title="${ep.endpoint} | HAProxy: ${ep.haproxy_vip} | Galera: ${ep.galera_quorum} | OVN: ${ep.ovn_sdn}">
+                <div class="tile-name">${ep.endpoint}</div>
+                <div class="tile-status-tag ${tagClass}">${statusText}</div>
+              </div>
+            `;
+          });
+
+          row.innerHTML = `
+            <div class="region-label">${regionMap[code] || code}</div>
+            <div class="tiles-grid">${tilesHtml}</div>
+          `;
+          grid.appendChild(row);
+        }
+      } catch(e) {
+        console.error('Error loading heatmap:', e);
+      }
+    }
+
+    function selectEndpointTile(epName) {
+      selectedEndpoint = epName;
+      document.getElementById('selected-endpoint-title').innerText = `Selected Endpoint Diagnostics: ${epName}`;
+      document.getElementById('ep-cap-label').innerText = epName;
+      checkControlPlane(epName);
+      fetchCapacity(epName);
+    }
+
+    // Live Activity Stream Ticker
+    async function loadActivityFeed() {
+      try {
+        const res = await fetch('/api/activity-feed');
+        const data = await res.json();
+        const logs = Array.isArray(data) ? data : (data.logs || []);
+        
+        const screen = document.getElementById('ticker-screen');
+        screen.innerHTML = '';
+        
+        logs.forEach(item => {
+          let tagClass = 'tag-redfish';
+          if (item.type === 'SERVICENOW') tagClass = 'tag-snow';
+          else if (item.type === 'POWER_OPS') tagClass = 'tag-power';
+          else if (item.type === 'OEM_REPAIR') tagClass = 'tag-oem';
+          else if (item.type === 'VALIDATION') tagClass = 'tag-val';
+          else if (item.type === 'CONTROL_PLANE') tagClass = 'tag-redfish';
+          else if (item.type === 'VM_TEST') tagClass = 'tag-vmtest';
+          else if (item.type === 'HEATMAP') tagClass = 'tag-map';
+
+          const line = document.createElement('div');
+          line.className = 'ticker-line';
+          line.innerHTML = `
+            <span class="ticker-time">${item.timestamp}</span>
+            <span class="tag ${tagClass}">[${item.type}]</span>
+            <span class="ticker-msg">${item.message}</span>
+          `;
+          screen.appendChild(line);
+        });
+        screen.scrollTop = screen.scrollHeight;
+      } catch(e) {
+        console.error('Error fetching activity feed:', e);
+      }
+    }
+
+    loadHeatmap();
+    loadActivityFeed();
+    setInterval(loadActivityFeed, 3500);
+
+    async function checkControlPlane(endpointId) {
+      document.getElementById('log-output').innerText = `[Agent] Checking HAProxy VIP, Galera SQL 3/3 HA & OVN SDN for ${endpointId}...`;
+      try {
+        const res = await fetch(`/api/control-plane/${endpointId}`);
+        let data = await res.json();
+        if (typeof data === 'string') data = JSON.parse(data);
+        document.getElementById('log-output').innerText = JSON.stringify(data, null, 2);
+      } catch(e) {
+        document.getElementById('log-output').innerText = `Error: ${e}`;
+      }
+    }
+
+    async function runSyntheticVM(endpointId) {
+      document.getElementById('log-output').innerText = `[Agent] Running synthetic VM deployment test on ${endpointId}:AZ1...`;
+      try {
+        const res = await fetch(`/api/synthetic-test/${endpointId}`);
+        let data = await res.json();
+        if (typeof data === 'string') data = JSON.parse(data);
+        document.getElementById('log-output').innerText = JSON.stringify(data, null, 2);
+      } catch(e) {
+        document.getElementById('log-output').innerText = `Error: ${e}`;
+      }
+    }
+
+    async function fetchCapacity(endpointId) {
+      try {
+        const res = await fetch(`/api/capacity/${endpointId}`);
+        let data = await res.json();
+        if (typeof data === 'string') data = JSON.parse(data);
+        
+        // Update capacity table
+        const tbody = document.getElementById('capacity-table-body');
+        tbody.innerHTML = '';
+        
+        const az1 = data.availability_zones.az1.vm_flavor_capacity;
+        const az2 = data.availability_zones.az2.vm_flavor_capacity;
+
+        for (const [fName, fSpec] of Object.entries(az1)) {
+          const az1Count = fSpec.max_deployable_vms.toLocaleString();
+          const az2Count = az2[fName].max_deployable_vms.toLocaleString();
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong style="color:var(--accent-cyan)">${fName}</strong></td>
+            <td>${fSpec.flavor_spec}</td>
+            <td><span class="badge badge-ok">${az1Count} VMs</span></td>
+            <td><span class="badge badge-ok">${az2Count} VMs</span></td>
+            <td>${fSpec.limiting_factor}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      } catch(e) {
+        console.error('Error fetching capacity:', e);
+      }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chatBox = document.getElementById('chat-box');
+      chatBox.innerHTML += `<div class="chat-msg user">${text}</div>`;
+      input.value = '';
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      chatBox.innerHTML += `<div class="chat-msg agent" id="temp-loading">Analyzing Heatmap & Control Plane State...</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: text})
+        });
+        const data = await res.json();
+        document.getElementById('temp-loading').remove();
+        chatBox.innerHTML += `<div class="chat-msg agent">${data.response}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch(e) {
+        document.getElementById('temp-loading').remove();
+        chatBox.innerHTML += `<div class="chat-msg agent">Error communicating with agent: ${e}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
