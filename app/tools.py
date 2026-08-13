@@ -823,3 +823,92 @@ async def generate_datacenter_hardware_image(
         return json.dumps({"status": "error", "message": f"Image generation failed: {str(e)}"})
 
 
+# -----------------------------------------------------------------------------
+# TOOL 17: Video Generation for Datacenter Hardware & Infrastructure
+# -----------------------------------------------------------------------------
+async def generate_datacenter_hardware_video(
+    item_description: str,
+    tool_context: ToolContext = None
+) -> str:
+    """Generate a short video clip for an OpenStack datacenter hardware item or infrastructure component using Google's Omni model (gemini-omni-flash-preview).
+
+    Args:
+        item_description: Description of the hardware or infrastructure item (e.g. 'Server status LED blinking blue in OpenStack compute rack', 'OEM Redfish BMC motherboard cooling fans spinning', '3-node HA control plane cluster status screen').
+        tool_context: ToolContext provided automatically by the ADK framework.
+
+    Returns:
+        JSON string containing the public Cloud Storage URL, artifact filename, and generation status.
+    """
+    import uuid
+    from google import genai
+    from google.genai import types
+    from google.cloud import storage
+
+    project_id = "qwiklabs-gcp-03-64d0b4f6bbbd"
+    bucket_name = "datacenter-ops-public-64d0b4"
+
+    client = genai.Client(vertexai=True, project=project_id, location="global")
+
+    prompt = (
+        f"Short realistic video clip of {item_description} "
+        f"in an enterprise OpenStack cloud datacenter server room."
+    )
+
+    try:
+        res = client.interactions.create(
+            model="gemini-omni-flash-preview",
+            input=prompt,
+            generation_config={
+                "response_modalities": ["video"]
+            }
+        )
+
+        video_bytes = None
+        if hasattr(res, "output_video") and res.output_video:
+            video_bytes = getattr(res.output_video, "data", None) or getattr(res.output_video, "bytes", None)
+
+        if not video_bytes and hasattr(res, "steps"):
+            for step in getattr(res, "steps", []):
+                content = getattr(step, "content", None)
+                if content:
+                    for c in content:
+                        if hasattr(c, "data") and c.data:
+                            video_bytes = c.data
+                            break
+                    if video_bytes:
+                        break
+
+        if not video_bytes:
+            return json.dumps({"status": "error", "message": "Failed to extract video bytes from gemini-omni-flash-preview response."})
+
+        mime_type = "video/mp4"
+        filename = f"hardware_video_{uuid.uuid4().hex[:8]}.mp4"
+
+        # (1) Save with tool_context.save_artifact if tool_context is present
+        if tool_context is not None:
+            artifact_part = types.Part.from_bytes(data=video_bytes, mime_type=mime_type)
+            await tool_context.save_artifact(filename=filename, artifact=artifact_part)
+
+        # (2) Upload video bytes directly in-memory to public Cloud Storage bucket
+        storage_client = storage.Client(project=project_id)
+        bucket = storage_client.bucket(bucket_name)
+        blob_path = f"generated_videos/{filename}"
+        blob = bucket.blob(blob_path)
+        blob.upload_from_string(video_bytes, content_type=mime_type)
+
+        public_url = f"https://storage.googleapis.com/{bucket_name}/{blob_path}"
+
+        result = {
+            "status": "success",
+            "item_description": item_description,
+            "artifact_filename": filename,
+            "public_url": public_url,
+            "message": f"Successfully generated video for '{item_description}'. Saved artifact '{filename}' and uploaded to public GCS URL: {public_url}"
+        }
+        return json.dumps(result, indent=2)
+
+    except Exception as e:
+        return json.dumps({"status": "error", "message": f"Video generation failed: {str(e)}"})
+
+
+

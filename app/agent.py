@@ -44,6 +44,7 @@ from app.tools import (
     update_datacenter_incident_firestore,
     consult_openstack_docs,
     generate_datacenter_hardware_image,
+    generate_datacenter_hardware_video,
 )
 
 from a2ui.schema.manager import A2uiSchemaManager
@@ -62,7 +63,7 @@ Cloud Firestore Collection: `datacenter_incidents` (Project ID: `qwiklabs-gcp-03
 Architecture per Endpoint: 1x Deployment Node (OpenStack-Ansible / OSA Caracal deployment host), 3x Control Plane Nodes (3-node HA cluster running HAProxy, Galera, RabbitMQ, Keystone, Nova Control, OVN Northbound/Southbound DB), Availability Zones: AZ1 and AZ2 per Endpoint, OVN SDN with Provider VLAN Networks.
 Supported VM Flavors: m1.small, m1.medium, m1.large, c1.xlarge, g1.gpu.
 Supported OS Images: Ubuntu 24.04/22.04 LTS, RHEL 9.4, Debian 12, Rocky Linux 9.
-Tools: Redfish BMC Telemetry, OpenStack Nova Evacuation, ServiceNow Incident API, Firestore CRUD, Heatmap, Synthetic VM Testing, AZ Flavor Capacity Audit, RAG OpenStack Docs Search, Hardware Image Generation, and AgentEngineSandboxCodeExecutor."""
+Tools: Redfish BMC Telemetry, OpenStack Nova Evacuation, ServiceNow Incident API, Firestore CRUD, Heatmap, Synthetic VM Testing, AZ Flavor Capacity Audit, RAG OpenStack Docs Search, Hardware Image Generation, Hardware Video Generation, and AgentEngineSandboxCodeExecutor."""
 
 workflow_description = "Analyze OpenStack hardware, control plane, capacity, or telemetry requests and return structured UI cards or tables when appropriate."
 
@@ -119,6 +120,7 @@ root_agent = Agent(
         get_cluster_telemetry,
         consult_openstack_docs,
         generate_datacenter_hardware_image,
+        generate_datacenter_hardware_video,
     ],
     after_model_callback=a2ui_callback,
 )
