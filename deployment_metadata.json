@@ -1,11 +1,7 @@
 {
-  "remote_agent_runtime_id": "None",
-  "deployment_timestamp": "None",
-  "pending_operation": {
-    "operation_name": "projects/70957783966/locations/us-central1/reasoningEngines/8228473992659337216/operations/4731030141537353728",
-    "project": "qwiklabs-gcp-03-64d0b4f6bbbd",
-    "location": "us-central1",
-    "deployment_target": "agent_runtime",
-    "started_at": "2026-08-13T22:58:33.637683+00:00"
-  }
+  "remote_agent_runtime_id": "projects/70957783966/locations/us-central1/reasoningEngines/8228473992659337216",
+  "deployment_target": "agent_runtime",
+  "is_a2a": true,
+  "agent_directory": "app",
+  "deployment_timestamp": "2026-08-13T23:04:36.761656+00:00"
 }
